@@ -19,16 +19,8 @@ import {
 import api from '../../api/axios';
 import './Home.css';
 
-// Fallback: SVG inline (más confiable que servicios externos)
-const logoFallback =
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-            <rect width="100" height="100" rx="16" fill="#1E3A8A"/>
-            <text x="50" y="62" font-family="Arial,sans-serif" font-size="32"
-                  font-weight="700" text-anchor="middle" fill="#FFFFFF">SS</text>
-        </svg>`
-    );
+// Fallback: ruta pública del logo (existe en producción)
+const logoFallback = '/LogoSSAM.png';
 
 function Home() {
     const [config, setConfig] = useState(null);
