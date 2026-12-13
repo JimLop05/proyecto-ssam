@@ -10,8 +10,10 @@ const {
     getReporte,
     getFiltrosMonitoreo,   // 👈 nuevo
     getMonitoreoRendimiento,   // 👈 nuevo
-    getMonitoreoPlanificacion   // 👈 nuevo
+    getMonitoreoPlanificacion,  // 👈 nuevo
+
 } = require('../controllers/subdirectorController');
+const { getIRE } = require('../controllers/ireController');
 
 const soloSubdirector = requireRol('SUBDIR_DEP');   // 👈 rol exacto del JWT
 
@@ -22,5 +24,6 @@ router.get('/reporte',             auth, soloSubdirector, getReporte);
 router.get('/monitoreo/filtros', auth, soloSubdirector, getFiltrosMonitoreo);
 router.get('/monitoreo/rendimiento', auth, soloSubdirector, getMonitoreoRendimiento);
 router.get('/monitoreo/planificacion', auth, soloSubdirector, getMonitoreoPlanificacion);
+router.get('/ire', auth, soloSubdirector, getIRE);
 
 module.exports = router;

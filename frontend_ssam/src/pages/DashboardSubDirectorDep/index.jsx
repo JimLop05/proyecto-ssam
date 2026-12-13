@@ -1,7 +1,8 @@
 /* frontend_ssam/src/pages/DashboardSubDirDep/index.jsx */
 // ============================================================
 // DASHBOARD SUBDIRECTOR DEPARTAMENTAL
-// Secciones: Mi Perfil | Distritos | Unidades Educativas | Reporte
+// Secciones: Mi Perfil | Distritos | Unidades Educativas |
+//            Índice de Riesgo | Reporte
 // ============================================================
 
 import { useState, useEffect } from 'react';
@@ -9,13 +10,14 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import './DashboardSubDirDep.css';
 import {
-    Menu, X, User, MapPin, School, FileBarChart
+    Menu, X, User, MapPin, School, FileBarChart, Target
 } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 import MiPerfilSubDir from './MiPerfilSubDir';
 import DistritosSubDir from './DistritosSubDir';
 import UnidadesEducativasSubDir from './UnidadesEducativasSubDir';
+import IndiceRiesgoSubDir from './IndiceRiesgoSubDir';
 import ReporteSubDir from './ReporteSubDir';
 
 function DashboardSubDirDep() {
@@ -62,6 +64,7 @@ function DashboardSubDirDep() {
             case 'perfil':     return <MiPerfilSubDir />;
             case 'distritos':  return <DistritosSubDir />;
             case 'ue':         return <UnidadesEducativasSubDir />;
+            case 'ire':        return <IndiceRiesgoSubDir />;
             case 'reporte':    return <ReporteSubDir />;
             default:           return <MiPerfilSubDir />;
         }
@@ -160,6 +163,15 @@ function DashboardSubDirDep() {
                         >
                             <School size={20} />
                             <span className="sidebar-item__label">Unidades Educativas</span>
+                        </button>
+
+                        <button
+                            className={`sidebar-item ${activeSection === 'ire' ? 'active' : ''}`}
+                            onClick={() => { setActiveSection('ire'); if (isMobile) setSidebarOpenMobile(false); }}
+                            title="Índice de Riesgo Educativo"
+                        >
+                            <Target size={20} />
+                            <span className="sidebar-item__label">Índice de Riesgo</span>
                         </button>
 
                         <button

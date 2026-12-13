@@ -1,0 +1,1006 @@
+/* frontend_ssam/src/pages/DashboardSubDirDep/IndiceRiesgoSubDir.css */
+/* ============================================================
+   ÍNDICE DE RIESGO EDUCATIVO (IRE)
+   ============================================================ */
+
+.ire-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* ==================== LOADING / ERROR ==================== */
+.ire-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 4rem 1rem;
+    color: #64748b;
+}
+
+.ire-error {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    color: #b91c1c;
+}
+
+/* ==================== HEADER ==================== */
+.ire-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.ire-header__left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.ire-header__icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+}
+
+.ire-header__title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+}
+
+.ire-header__subtitle {
+    margin: 0.15rem 0 0 0;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.btn-volver-ire {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-volver-ire:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+/* ==================== KPIs ==================== */
+.ire-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.ire-kpi {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ire-kpi--primary {
+    background: linear-gradient(135deg, #faf5ff, #f3e8ff);
+    border-color: #d8b4fe;
+}
+
+.ire-kpi__label {
+    font-size: 0.72rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.ire-kpi__value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.1;
+}
+
+.ire-kpi__value-sub {
+    font-size: 1rem;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.ire-kpi__nivel {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-top: 0.15rem;
+}
+
+.ire-kpi__hint {
+    font-size: 0.75rem;
+    color: #64748b;
+}
+
+.ire-kpi__distribucion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+
+.ire-pill {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+/* ==================== TABS ==================== */
+.ire-tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 0;
+    margin-top: 0.5rem;
+}
+
+.ire-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.7rem 1.15rem;
+    background: transparent;
+    border: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    position: relative;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color 0.15s;
+}
+
+.ire-tab:hover:not(:disabled) {
+    color: #7c3aed;
+}
+
+.ire-tab.active {
+    color: #7c3aed;
+    border-bottom-color: #7c3aed;
+}
+
+.ire-tab:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ==================== SELECTOR DISTRITO ==================== */
+.ire-selector-distrito {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.ire-selector-distrito label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.ire-selector-distrito select {
+    flex: 1;
+    max-width: 360px;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 0.85rem;
+    color: #0f172a;
+    cursor: pointer;
+}
+
+.ire-selector-distrito select:focus {
+    outline: none;
+    border-color: #7c3aed;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+/* ==================== TABLA ==================== */
+.ire-table-wrapper {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ire-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.ire-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-align: left;
+    padding: 0.85rem 1rem;
+    border-bottom: 2px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ire-table thead th.num {
+    text-align: right;
+}
+
+.ire-table tbody tr {
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.1s;
+}
+
+.ire-table tbody tr:hover {
+    background: #fafbfc;
+}
+
+.ire-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.ire-row--sindatos {
+    opacity: 0.65;
+}
+
+.ire-table tbody td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+    color: #0f172a;
+}
+
+.ire-table tbody td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ire-td-nombre {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.ire-nombre {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.ire-codigo {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    font-family: 'Courier New', monospace;
+}
+
+.ire-ire-badge {
+    display: inline-block;
+    padding: 0.3rem 0.75rem;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    min-width: 55px;
+    text-align: center;
+}
+
+.ire-nivel-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ire-td-actions {
+    display: flex;
+    gap: 0.4rem;
+    justify-content: flex-end;
+}
+
+.ire-btn-detalle {
+    padding: 0.4rem 0.85rem;
+    background: #7c3aed;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.ire-btn-detalle:hover {
+    background: #6d28d9;
+}
+
+.ire-btn-ue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.ire-btn-ue:hover {
+    background: #ede9fe;
+    border-color: #c4b5fd;
+    color: #7c3aed;
+}
+
+/* ==================== MODAL ==================== */
+.ire-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+    animation: ireFadeIn 0.15s ease;
+}
+
+@keyframes ireFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.ire-modal {
+    background: #fff;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 1.5rem;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+    animation: ireSlideUp 0.2s ease;
+}
+
+@keyframes ireSlideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.ire-modal__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.ire-modal__title {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ire-modal__subtitle {
+    margin: 0.15rem 0 0 0;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+.ire-modal__close {
+    background: transparent;
+    border: none;
+    font-size: 1.8rem;
+    line-height: 1;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    transition: all 0.15s;
+}
+
+.ire-modal__close:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.ire-modal__nivel-big {
+    display: inline-flex;
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.25rem;
+}
+
+.ire-modal__section {
+    margin-bottom: 1.5rem;
+}
+
+.ire-modal__section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.85rem 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Componentes */
+.ire-comp {
+    margin-bottom: 1rem;
+}
+
+.ire-comp__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.35rem;
+}
+
+.ire-comp__label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.ire-comp__peso {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.ire-comp__valor {
+    font-weight: 800;
+    font-size: 0.95rem;
+}
+
+.ire-comp__track {
+    height: 8px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.ire-comp__fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+}
+
+.ire-comp__detalle {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.35rem;
+    font-size: 0.72rem;
+    color: #64748b;
+}
+
+.ire-comp__detalle strong {
+    color: #0f172a;
+}
+
+/* Métricas */
+.ire-modal__metricas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+}
+
+.ire-metrica {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0.85rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.ire-metrica__label {
+    font-size: 0.7rem;
+    color: #64748b;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.ire-metrica__valor {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+/* Recomendación */
+.ire-modal__recomendacion {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+}
+
+.ire-modal__recomendacion .ire-modal__section-title {
+    color: #92400e;
+    margin-bottom: 0.5rem;
+}
+
+.ire-modal__recomendacion p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #78350f;
+    line-height: 1.55;
+}
+
+/* ============================================================
+   v2: BAR CHART COMPARATIVO
+   ============================================================ */
+.ire-compare-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ire-compare-header {
+    margin-bottom: 1rem;
+}
+
+.ire-compare-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.ire-compare-subtitle {
+    margin: 0.2rem 0 0 0;
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.ire-compare-chart {
+    width: 100%;
+}
+
+/* ============================================================
+   v2: FILTROS
+   ============================================================ */
+.ire-filtros {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ire-busqueda {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.85rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    color: #94a3b8;
+    max-width: 420px;
+    transition: border-color 0.15s;
+}
+
+.ire-busqueda:focus-within {
+    border-color: #7c3aed;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.ire-busqueda input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.88rem;
+    color: #0f172a;
+}
+
+.ire-busqueda input::placeholder {
+    color: #94a3b8;
+}
+
+.ire-busqueda-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 4px;
+    transition: all 0.15s;
+}
+
+.ire-busqueda-clear:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+.ire-chips {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.ire-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.ire-chip:hover {
+    background: #f8fafc;
+    border-color: var(--chip-color, #cbd5e1);
+}
+
+.ire-chip.active {
+    background: var(--chip-color, #7c3aed);
+    border-color: var(--chip-color, #7c3aed);
+    color: #fff;
+}
+
+.ire-chip.active .ire-chip-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.ire-chip-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #64748b;
+}
+
+/* ============================================================
+   v2: DELTA vs DEPTO
+   ============================================================ */
+.ire-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-weight: 700;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ire-delta-empty {
+    color: #cbd5e1;
+    font-weight: 500;
+}
+
+/* ============================================================
+   v2: TABLA — FILA VACÍA
+   ============================================================ */
+.ire-td-empty {
+    text-align: center;
+    padding: 2rem 1rem !important;
+    color: #94a3b8;
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+/* ============================================================
+   v2: MODAL — GRID RADAR + DESGLOSE
+   ============================================================ */
+.ire-modal__radar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    align-items: start;
+}
+
+.ire-modal__radar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.85rem;
+}
+
+.ire-modal__radar .ire-modal__section-title {
+    margin-bottom: 0.5rem;
+}
+
+.ire-modal__radar-hint {
+    margin: 0.35rem 0 0 0;
+    font-size: 0.72rem;
+    color: #64748b;
+    font-style: italic;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.ire-modal__desglose {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Responsive: el grid se hace 1 columna en móvil */
+@media (max-width: 640px) {
+    .ire-modal__radar-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* ============================================================
+   v3: RECOMENDACIÓN DETALLADA
+   ============================================================ */
+.ire-rec-diagnostico {
+    padding: 0.85rem 1rem;
+    background: #fef3c7;
+    border-left: 4px solid #f59e0b;
+    border-radius: 8px;
+    margin-bottom: 1.15rem;
+}
+
+.ire-rec-diagnostico p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #78350f;
+    line-height: 1.55;
+    font-weight: 500;
+}
+
+.ire-rec-subtitle {
+    margin: 0 0 0.75rem 0;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.ire-rec-componentes {
+    margin-bottom: 1.15rem;
+}
+
+.ire-rec-comp {
+    margin-bottom: 0.85rem;
+    padding: 0.85rem 1rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.ire-rec-comp:last-child {
+    margin-bottom: 0;
+}
+
+.ire-rec-comp__head {
+    margin-bottom: 0.5rem;
+}
+
+.ire-rec-comp__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+    color: #0f172a;
+}
+
+.ire-rec-comp__dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ire-rec-comp__valor {
+    font-weight: 800;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ire-rec-comp__nivel {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ire-rec-comp__explicacion {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.55;
+}
+
+.ire-rec-comp__accion {
+    margin: 0;
+    font-size: 0.83rem;
+    color: #0f172a;
+    line-height: 1.5;
+    padding: 0.5rem 0.75rem;
+    background: #f8fafc;
+    border-left: 3px solid #7c3aed;
+    border-radius: 6px;
+}
+
+.ire-rec-comp__accion strong {
+    color: #7c3aed;
+    font-weight: 800;
+}
+
+.ire-rec-prioridades {
+    padding-top: 0.85rem;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.ire-rec-prioridades-list {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.ire-rec-prioridades-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: #0f172a;
+}
+
+.ire-rec-prioridad-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ire-rec-prioridad-valor {
+    margin-left: auto;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Ajustes al bloque de recomendación existente */
+.ire-modal__recomendacion {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.15rem;
+}
+
+.ire-modal__recomendacion .ire-modal__section-title {
+    color: #475569;
+    margin-bottom: 0.85rem;
+}
+
+.ire-modal__recomendacion p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #0f172a;
+    line-height: 1.55;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 720px) {
+    .ire-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .ire-table {
+        font-size: 0.78rem;
+    }
+
+    .ire-table thead th,
+    .ire-table tbody td {
+        padding: 0.6rem 0.5rem;
+    }
+
+    .ire-nombre {
+        font-size: 0.8rem;
+    }
+
+    .ire-td-actions {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .ire-btn-detalle {
+        font-size: 0.72rem;
+        padding: 0.35rem 0.55rem;
+    }
+
+    .ire-modal {
+        padding: 1.15rem;
+    }
+}

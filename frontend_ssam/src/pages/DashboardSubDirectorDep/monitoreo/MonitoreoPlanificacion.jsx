@@ -65,7 +65,6 @@ function MonitoreoPlanificacion() {
             {/* Estado: filtros incompletos */}
             {!filtrosCompletos && (
                 <div className="placeholder-panel">
-                    <h3>📅 Monitoreo de Planificación Docente</h3>
                     <p>Selecciona una <strong>asignatura</strong> y un <strong>grado</strong> para ver el análisis.</p>
                 </div>
             )}
@@ -144,16 +143,6 @@ function MonitoreoPlanificacion() {
                         gradoActualId={parseInt(filtros.id_grado)}
                         contexto={data.contexto}
                     />
-
-                    {/* Debug temporal */}
-                    <details style={{ marginTop: 16 }}>
-                        <summary style={{ cursor: 'pointer', color: '#7c3aed' }}>
-                            Ver JSON de respuesta (debug)
-                        </summary>
-                        <pre style={{ textAlign: 'left', marginTop: 12, fontSize: 12 }}>
-                            {JSON.stringify(data, null, 2)}
-                        </pre>
-                    </details>
                 </>
             )}
         </div>

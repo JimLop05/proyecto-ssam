@@ -2,11 +2,12 @@
 // ============================================================
 // REPORTE DE CLASE · Matriz de rúbrica (mapa de calor)
 // Filas = Unidades Temáticas · Columnas agrupadas por ÍTEM
-// Cada ítem ocupa N columnas (N = cantidad de preguntas del ítem)
-// Dentro de cada celda: promedio del ÍTEM
+// Detalle por unidad con barras VERTICALES (Recharts)
+// Tooltip de matriz con position fixed + auto-flip arriba/abajo
 // ============================================================
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Loader2, AlertCircle, Info } from 'lucide-react';
 import api from '../../api/axios';
 import {
@@ -14,6 +15,121 @@ import {
     getRubrica,
     COLOR_SIN_EVALUAR,
 } from '../../utils/rubrica';
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer,
+    Cell,
+    ReferenceLine,
+} from 'recharts';
+
+// ============================================================
+// Tooltip custom para las barras de detalle
+// ============================================================
+function TooltipItem({ active, payload }) {
+    if (!active || !payload || !payload.length) return null;
+    const d = payload[0].payload;
+    const rub = getRubrica(d.valor);
+    return (
+        <div className="grafico-tooltip">
+            <p className="grafico-tooltip__titulo">{d.nombreCompleto}</p>
+            {d.valor !== null ? (
+                <p className="grafico-tooltip__valor" style={{ color: rub.color }}>
+                    {d.valor}%
+                    <span className="grafico-tooltip__nivel"> · {rub.nivel}</span>
+                </p>
+            ) : (
+                <p className="grafico-tooltip__vacio">Sin evaluar</p>
+            )}
+            <p className="grafico-tooltip__detalle">
+                {d.preguntas} pregunta{d.preguntas > 1 ? 's' : ''}
+            </p>
+        </div>
+    );
+}
+
+// ============================================================
+// Celda de la matriz con tooltip fixed (auto-flip arriba/abajo)
+// ============================================================
+function CeldaMatriz({ item, nombreUnidad, promedio }) {
+    const [tooltip, setTooltip] = useState(null);
+    // tooltip = { x, y, posicion: 'top' | 'bottom' }
+    const ref = useRef(null);
+
+    const rub = getRubrica(promedio);
+    const bg = promedio !== null ? `${rub.color}cc` : `${COLOR_SIN_EVALUAR}33`;
+
+    const handleEnter = () => {
+        const el = ref.current;
+        if (!el) return;
+
+        const rect = el.getBoundingClientRect();
+        const centroX = rect.left + rect.width / 2;
+        const centroY = rect.top + rect.height / 2;
+
+        // Estimamos altura del tooltip (~140px). Si el centro de la celda
+        // está en el tercio superior, mostramos abajo; si no, arriba.
+        const MITAD = window.innerHeight / 2;
+        const posicion = centroY < MITAD ? 'bottom' : 'top';
+
+        setTooltip({
+            x: centroX,
+            y: posicion === 'bottom' ? rect.bottom + 10 : rect.top - 10,
+            posicion,
+        });
+    };
+
+    const handleLeave = () => setTooltip(null);
+
+    return (
+        <>
+            <td
+                ref={ref}
+                className="ec-matriz__celda ec-matriz__celda--item"
+                colSpan={item.celdas.length}
+                style={{ background: bg }}
+                onMouseEnter={handleEnter}
+                onMouseLeave={handleLeave}
+            >
+                <span className="ec-matriz__celda-valor">
+                    {promedio !== null ? `${promedio}` : '—'}
+                </span>
+            </td>
+
+            {tooltip && createPortal(
+                <div
+                    className={`ec-matriz__celda-tooltip-fixed ec-matriz__celda-tooltip-fixed--${tooltip.posicion}`}
+                    style={{
+                        left: tooltip.x,
+                        top: tooltip.y,
+                    }}
+                >
+                    <p className="ec-matriz__celda-tooltip__title">{item.nombreItem}</p>
+                    <p
+                        className="ec-matriz__celda-tooltip__valor"
+                        style={{ color: rub.color }}
+                    >
+                        {promedio !== null ? `${promedio}%` : 'Sin evaluar'}
+                        <span className="ec-matriz__celda-tooltip__nivel">
+                            {' · '}{rub.nivel}
+                        </span>
+                    </p>
+                    <p className="ec-matriz__celda-tooltip__detalle">
+                        {item.celdas.length} pregunta{item.celdas.length > 1 ? 's' : ''}
+                    </p>
+                    <p className="ec-matriz__celda-tooltip__unidad">
+                        Unidad: {nombreUnidad}
+                    </p>
+                </div>,
+                document.body
+            )}
+        </>
+    );
+}
 
 function ReporteClaseTab({ idClase }) {
     const [loading, setLoading] = useState(true);
@@ -30,22 +146,15 @@ function ReporteClaseTab({ idClase }) {
         setLoading(true);
         setError('');
         try {
-            const res = await api.get(
-                `/clases/${idClase}/estadisticas/matriz`
-            );
+            const res = await api.get(`/clases/${idClase}/estadisticas/matriz`);
             if (res.data.success) {
-                // Filtrar unidades tipo "Laboratorio"
                 const unidadesFiltradas = (res.data.data.unidades || []).filter(
                     (u) => !u.nombreUT.toLowerCase().includes('laboratorio')
                 );
-
-                const idsValidos = new Set(
-                    unidadesFiltradas.map((u) => u.id_unid_tem)
+                const idsValidos = new Set(unidadesFiltradas.map((u) => u.id_unid_tem));
+                const celdasFiltradas = (res.data.data.celdas || []).filter((c) =>
+                    idsValidos.has(c.id_unid_tem)
                 );
-                const celdasFiltradas = (res.data.data.celdas || []).filter(
-                    (c) => idsValidos.has(c.id_unid_tem)
-                );
-
                 setUnidades(unidadesFiltradas);
                 setCeldas(celdasFiltradas);
             } else {
@@ -53,10 +162,7 @@ function ReporteClaseTab({ idClase }) {
             }
         } catch (err) {
             console.error('Error al cargar matriz:', err);
-            setError(
-                err.response?.data?.message ||
-                    'Error al conectar con el servidor'
-            );
+            setError(err.response?.data?.message || 'Error al conectar con el servidor');
         } finally {
             setLoading(false);
         }
@@ -64,14 +170,11 @@ function ReporteClaseTab({ idClase }) {
 
     // ============================================================
     // AGRUPAR CELDAS POR UNIDAD → ÍTEM
-    // Devuelve: { [id_unid_tem]: [ { id_item, nombreItem, celdas[] }, ... ] }
     // ============================================================
     const itemsPorUnidad = useMemo(() => {
         const mapa = {};
-
         celdas.forEach((c) => {
             if (!mapa[c.id_unid_tem]) mapa[c.id_unid_tem] = {};
-
             if (!mapa[c.id_unid_tem][c.id_item]) {
                 mapa[c.id_unid_tem][c.id_item] = {
                     id_item: c.id_item,
@@ -79,11 +182,9 @@ function ReporteClaseTab({ idClase }) {
                     celdas: [],
                 };
             }
-
             mapa[c.id_unid_tem][c.id_item].celdas.push(c);
         });
 
-        // Ordenar celdas internas por número de pregunta
         Object.values(mapa).forEach((itemsMap) => {
             Object.values(itemsMap).forEach((item) => {
                 item.celdas.sort((a, b) => a.numero - b.numero);
@@ -94,7 +195,6 @@ function ReporteClaseTab({ idClase }) {
         Object.entries(mapa).forEach(([idUnidad, itemsMap]) => {
             resultado[idUnidad] = Object.values(itemsMap);
         });
-
         return resultado;
     }, [celdas]);
 
@@ -108,18 +208,6 @@ function ReporteClaseTab({ idClase }) {
         if (conDatos.length === 0) return null;
         const suma = conDatos.reduce((acc, c) => acc + Number(c.promedio), 0);
         return Math.round(suma / conDatos.length);
-    };
-
-    const buildTooltipItem = (item, nombreUnidad) => {
-        const prom = calcularPromedioItem(item.celdas);
-        const rub = getRubrica(prom);
-        const promTexto = prom !== null ? `${prom}%` : 'Sin evaluar';
-        return [
-            `Unidad: ${nombreUnidad}`,
-            `Ítem: ${item.nombreItem}`,
-            `Preguntas: ${item.celdas.length}`,
-            `Promedio del ítem: ${promTexto} (${rub.nivel})`,
-        ].join('\n');
     };
 
     // ============================================================
@@ -147,16 +235,21 @@ function ReporteClaseTab({ idClase }) {
         return (
             <div className="ec-empty">
                 <Info size={28} />
-                <p className="ec-empty__title">
-                    Sin unidades temáticas configuradas
-                </p>
+                <p className="ec-empty__title">Sin unidades temáticas configuradas</p>
                 <p className="ec-empty__text">
-                    Asegúrate de tener unidades creadas para este grado y
-                    asignatura.
+                    Asegúrate de tener unidades creadas para este grado y asignatura.
                 </p>
             </div>
         );
     }
+
+    const maxPreguntas = Math.max(
+        ...unidades.map((u) => {
+            const items = itemsPorUnidad[u.id_unid_tem] || [];
+            return items.reduce((acc, it) => acc + it.celdas.length, 0);
+        }),
+        1
+    );
 
     return (
         <div className="ec-matriz-wrapper">
@@ -173,10 +266,7 @@ function ReporteClaseTab({ idClase }) {
                             color: r.color,
                         }}
                     >
-                        <span
-                            className="ec-leyenda__dot"
-                            style={{ background: r.color }}
-                        />
+                        <span className="ec-leyenda__dot" style={{ background: r.color }} />
                         {r.nivel} ({r.min}–{r.max})
                     </span>
                 ))}
@@ -201,25 +291,8 @@ function ReporteClaseTab({ idClase }) {
                 <table className="ec-matriz">
                     <thead>
                         <tr>
-                            <th className="ec-matriz__head-unidad">
-                                Unidad Temática
-                            </th>
-                            <th
-                                className="ec-matriz__head-items"
-                                colSpan={
-                                    // El total de columnas = max preguntas entre todas las unidades
-                                    Math.max(
-                                        ...unidades.map((u) => {
-                                            const items = itemsPorUnidad[u.id_unid_tem] || [];
-                                            return items.reduce(
-                                                (acc, it) => acc + it.celdas.length,
-                                                0
-                                            );
-                                        }),
-                                        1
-                                    )
-                                }
-                            >
+                            <th className="ec-matriz__head-unidad">Unidad Temática</th>
+                            <th className="ec-matriz__head-items" colSpan={maxPreguntas}>
                                 ÍTEMS
                             </th>
                         </tr>
@@ -232,22 +305,14 @@ function ReporteClaseTab({ idClase }) {
                                 0
                             );
 
-                            // Si no hay ítems en la unidad
                             if (items.length === 0) {
                                 return (
                                     <tr key={u.id_unid_tem}>
                                         <td className="ec-matriz__unidad">
-                                            <span className="ec-matriz__unidad-num">
-                                                {u.orden}
-                                            </span>
-                                            <span className="ec-matriz__unidad-nombre">
-                                                {u.nombreUT}
-                                            </span>
+                                            <span className="ec-matriz__unidad-num">{u.orden}</span>
+                                            <span className="ec-matriz__unidad-nombre">{u.nombreUT}</span>
                                         </td>
-                                        <td
-                                            className="ec-matriz__celda-vacia"
-                                            colSpan={10}
-                                        >
+                                        <td className="ec-matriz__celda-vacia" colSpan={maxPreguntas}>
                                             Sin ítems registrados
                                         </td>
                                     </tr>
@@ -257,49 +322,23 @@ function ReporteClaseTab({ idClase }) {
                             return (
                                 <tr key={u.id_unid_tem}>
                                     <td className="ec-matriz__unidad">
-                                        <span className="ec-matriz__unidad-num">
-                                            {u.orden}
-                                        </span>
-                                        <span className="ec-matriz__unidad-nombre">
-                                            {u.nombreUT}
-                                        </span>
+                                        <span className="ec-matriz__unidad-num">{u.orden}</span>
+                                        <span className="ec-matriz__unidad-nombre">{u.nombreUT}</span>
                                     </td>
 
-                                    {items.map((item) => {
-                                        const prom = calcularPromedioItem(
-                                            item.celdas
-                                        );
-                                        const rub = getRubrica(prom);
-                                        const bg =
-                                            prom !== null
-                                                ? `${rub.color}cc`
-                                                : `${COLOR_SIN_EVALUAR}33`;
+                                    {items.map((item) => (
+                                        <CeldaMatriz
+                                            key={item.id_item}
+                                            item={item}
+                                            nombreUnidad={u.nombreUT}
+                                            promedio={calcularPromedioItem(item.celdas)}
+                                        />
+                                    ))}
 
-                                        return (
-                                            <td
-                                                key={item.id_item}
-                                                className="ec-matriz__celda ec-matriz__celda--item"
-                                                colSpan={item.celdas.length}
-                                                style={{ background: bg }}
-                                                title={buildTooltipItem(
-                                                    item,
-                                                    u.nombreUT
-                                                )}
-                                            >
-                                                <span className="ec-matriz__celda-valor">
-                                                    {prom !== null
-                                                        ? `${prom}`
-                                                        : '—'}
-                                                </span>
-                                            </td>
-                                        );
-                                    })}
-
-                                    {/* Relleno si la unidad tiene menos preguntas que el máximo */}
-                                    {totalPregsUnidad < 10 && (
+                                    {totalPregsUnidad < maxPreguntas && (
                                         <td
                                             className="ec-matriz__celda-vacia-fill"
-                                            colSpan={10 - totalPregsUnidad}
+                                            colSpan={maxPreguntas - totalPregsUnidad}
                                         />
                                     )}
                                 </tr>
@@ -310,10 +349,11 @@ function ReporteClaseTab({ idClase }) {
             </div>
 
             <p className="ec-matriz__hint">
-                Pasa el mouse sobre una celda para ver el nombre del ítem y su promedio.
+                Pasa el mouse sobre una celda para ver el detalle del ítem y su promedio.
             </p>
+
             {/* ============================================================ */}
-            {/* DETALLE POR UNIDAD E ÍTEM                                    */}
+            {/* DETALLE POR UNIDAD E ÍTEM — Barras VERTICALES Recharts       */}
             {/* ============================================================ */}
             <div className="ec-detalle-wrapper">
                 <h3 className="ec-detalle__title">Detalle por Unidad e Ítem</h3>
@@ -321,7 +361,6 @@ function ReporteClaseTab({ idClase }) {
                 {unidades.map((u) => {
                     const items = itemsPorUnidad[u.id_unid_tem] || [];
 
-                    // Calcular promedio general de la unidad (promedio de promedios de ítems)
                     const promediosItems = items
                         .map((it) => calcularPromedioItem(it.celdas))
                         .filter((p) => p !== null);
@@ -335,24 +374,32 @@ function ReporteClaseTab({ idClase }) {
 
                     const rubUnidad = getRubrica(promedioUnidad);
 
+                    const chartData = items.map((it, idx) => {
+                        const prom = calcularPromedioItem(it.celdas);
+                        return {
+                            nombre: `Item ${idx + 1}`,
+                            nombreCompleto: it.nombreItem,
+                            valor: prom,
+                            preguntas: it.celdas.length,
+                            indice: idx + 1,
+                        };
+                    });
+
+                    const alturaGrafico = 320;
+
                     return (
                         <div key={u.id_unid_tem} className="ec-detalle-unidad">
-                            {/* Header de la unidad */}
                             <div className="ec-detalle-unidad__header">
                                 <div className="ec-detalle-unidad__info">
                                     <span className="ec-detalle-unidad__num">{u.orden}</span>
-                                    <span className="ec-detalle-unidad__nombre">
-                                        {u.nombreUT}
-                                    </span>
+                                    <span className="ec-detalle-unidad__nombre">{u.nombreUT}</span>
                                 </div>
                                 <div
                                     className="ec-detalle-unidad__prom"
                                     style={{ color: rubUnidad.color }}
                                 >
                                     <span className="ec-detalle-unidad__prom-valor">
-                                        {promedioUnidad !== null
-                                            ? `${promedioUnidad}%`
-                                            : '—'}
+                                        {promedioUnidad !== null ? `${promedioUnidad}%` : '—'}
                                     </span>
                                     <span
                                         className="ec-detalle-unidad__prom-nivel"
@@ -367,50 +414,74 @@ function ReporteClaseTab({ idClase }) {
                                 </div>
                             </div>
 
-                            {/* Tabla de ítems */}
                             {items.length === 0 ? (
-                                <p className="ec-detalle-vacio">
-                                    Sin ítems registrados
-                                </p>
+                                <p className="ec-detalle-vacio">Sin ítems registrados</p>
                             ) : (
-                                <div className="ec-detalle-items">
-                                    {items.map((item) => {
-                                        const promItem = calcularPromedioItem(item.celdas);
-                                        const rubItem = getRubrica(promItem);
+                                <div
+                                    className="ec-detalle-recharts"
+                                    style={{ width: '100%', height: alturaGrafico }}
+                                >
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart
+                                            data={chartData}
+                                            margin={{ top: 30, right: 20, left: 0, bottom: 20 }}
+                                        >
+                                            <CartesianGrid
+                                                strokeDasharray="3 3"
+                                                stroke="#eaecf0"
+                                                vertical={false}
+                                            />
+                                            <XAxis
+                                                dataKey="nombre"
+                                                tick={{ fontSize: 12, fill: '#344054', fontWeight: 600 }}
+                                                axisLine={{ stroke: '#d0d5dd' }}
+                                                tickLine={false}
+                                                interval={0}
+                                            />
+                                            <YAxis
+                                                domain={[0, 100]}
+                                                ticks={[0, 25, 50, 75, 100]}
+                                                tick={{ fontSize: 11, fill: '#667085' }}
+                                                axisLine={false}
+                                                tickLine={false}
+                                                label={{
+                                                    value: '% Promedio',
+                                                    angle: -90,
+                                                    position: 'insideLeft',
+                                                    style: { fontSize: 11, fill: '#667085' },
+                                                }}
+                                            />
+                                            <Tooltip
+                                                content={<TooltipItem />}
+                                                cursor={{ fill: 'rgba(124, 58, 237, 0.05)' }}
+                                            />
 
-                                        const tooltipItem = [
-                                            `Ítem: ${item.nombreItem}`,
-                                            `Promedio: ${promItem !== null ? `${promItem}%` : 'Sin evaluar'}`,
-                                            `Nivel: ${rubItem.nivel}`,
-                                        ].join('\n');
+                                            {promedioUnidad !== null && (
+                                                <ReferenceLine
+                                                    y={promedioUnidad}
+                                                    stroke="#7c3aed"
+                                                    strokeDasharray="4 4"
+                                                    strokeWidth={1.5}
+                                                    label={{
+                                                        value: `Prom: ${promedioUnidad}%`,
+                                                        position: 'insideTopRight',
+                                                        fill: '#7c3aed',
+                                                        fontSize: 11,
+                                                        fontWeight: 700,
+                                                    }}
+                                                />
+                                            )}
 
-                                        return (
-                                            <div
-                                                key={item.id_item}
-                                                className="ec-detalle-item"
-                                                title={tooltipItem}
-                                            >
-                                                <div className="ec-detalle-item__nombre">
-                                                    {item.nombreItem}
-                                                </div>
-                                                <div className="ec-detalle-item__barra-track">
-                                                    <div
-                                                        className="ec-detalle-item__barra-fill"
-                                                        style={{
-                                                            width: `${promItem || 0}%`,
-                                                            background: rubItem.color,
-                                                        }}
+                                            <Bar dataKey="valor" radius={[6, 6, 0, 0]} maxBarSize={56}>
+                                                {chartData.map((entry, i) => (
+                                                    <Cell
+                                                        key={i}
+                                                        fill={getRubrica(entry.valor).color}
                                                     />
-                                                </div>
-                                                <div
-                                                    className="ec-detalle-item__valor"
-                                                    style={{ color: rubItem.color }}
-                                                >
-                                                    {promItem !== null ? `${promItem}%` : '—'}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
+                                                ))}
+                                            </Bar>
+                                        </BarChart>
+                                    </ResponsiveContainer>
                                 </div>
                             )}
                         </div>

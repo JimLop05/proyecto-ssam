@@ -67,7 +67,6 @@ function MonitoreoRendimiento() {
             {/* Estado: filtros incompletos */}
             {!filtrosCompletos && (
                 <div className="placeholder-panel">
-                    <h3>📊 Monitoreo de Rendimiento</h3>
                     <p>Selecciona una <strong>asignatura</strong> y un <strong>grado</strong> para ver el análisis.</p>
                 </div>
             )}
@@ -91,7 +90,7 @@ function MonitoreoRendimiento() {
             {/* Estado: sin datos */}
             {filtrosCompletos && !loading && !error && data && data.contexto.total_clases === 0 && (
                 <div className="placeholder-panel">
-                    <h3>📭 Sin datos</h3>
+                    <h3>Sin datos</h3>
                     <p>
                         No se encontraron clases con esa asignatura y grado en el distrito seleccionado.
                     </p>
