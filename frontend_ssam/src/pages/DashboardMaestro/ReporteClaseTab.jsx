@@ -95,9 +95,7 @@ function CeldaMatriz({ item, nombreUnidad, promedio }) {
                 onMouseEnter={handleEnter}
                 onMouseLeave={handleLeave}
             >
-                <span className="ec-matriz__celda-valor">
-                    {promedio !== null ? `${promedio}` : '—'}
-                </span>
+                {/* Sin texto: solo se ve el color de fondo */}
             </td>
 
             {tooltip && createPortal(

@@ -267,34 +267,74 @@ function PreguntasUnidad({ unidad, clase, volver }) {
         );
     }
 
-    // ===== VISTA DE RESULTADO =====
+        // ===== VISTA DE RESULTADO =====
     if (resultado) {
-        const aprobado = resultado.nota_unidad_tematica >= 51;
+        const nota = resultado.nota_unidad_tematica;
+        const correctas = resultado.nro_respuestas_correctas;
+        const totalPreg = resultado.total_preguntas;
+
+        // Lógica de mensajes dinámicos
+        let mensajeTitulo = '';
+        let mensajeSub = '';
+        let emoji = '';
+        let claseColor = '';
+
+        if (nota === 100) {
+            mensajeTitulo = '¡INCREÍBLE!';
+            mensajeSub = 'Has dominado esta unidad por completo. ¡Eres un crack!';
+            emoji = '👑';
+            claseColor = 'resultado--dorado';
+        } else if (nota >= 76) {
+            mensajeTitulo = '¡Muy bien!';
+            mensajeSub = 'Estás muy cerca de la perfección. ¡Sigue así!';
+            emoji = '🌟';
+            claseColor = 'resultado--excelente';
+        } else if (nota >= 51) {
+            mensajeTitulo = '¡Aprobado!';
+            mensajeSub = 'Vas por buen camino. Un poco más de práctica y lo dominarás.';
+            emoji = '🔥';
+            claseColor = 'resultado--aprobado';
+        } else if (nota > 0) {
+            mensajeTitulo = '¡No te rindas!';
+            mensajeSub = 'Cada intento te hace más fuerte. ¡Puedes intentarlo de nuevo!';
+            emoji = '💪';
+            claseColor = 'resultado--animo';
+        } else {
+            mensajeTitulo = '¡Vamos de nuevo!';
+            mensajeSub = 'El primer paso es intentarlo. ¡Anímate a repasar y vuelve a probar!';
+            emoji = '🚀';
+            claseColor = 'resultado--animo';
+        }
+
         return (
             <div className="resultado-container">
-                <div className={`resultado-card ${aprobado ? 'aprobado' : 'reprobado'}`}>
-                    <div className={`resultado-icono ${aprobado ? 'icono-aprobado' : 'icono-reprobado'}`}>
-                        <span className="icono-simbolo">{aprobado ? '✓' : '×'}</span>
+                <div className={`resultado-card ${claseColor}`}>
+                    
+                    {/* Emoji Animado */}
+                    <div className="resultado-emoji-wrapper">
+                        <span className="resultado-emoji">{emoji}</span>
                     </div>
-                    <h2>{aprobado ? 'Aprobado' : 'No aprobado'}</h2>
-                    <p className="resultado-unidad">{unidad.nombreut}</p>
+
+                    <h2>{mensajeTitulo}</h2>
+                    <p className="resultado-mensaje">{mensajeSub}</p>
+                    <p className="resultado-unidad">Unidad: {unidad.nombreut}</p>
 
                     <div className="resultado-stats">
                         <div className="stat-item">
-                            <span className="stat-label">Correctas</span>
+                            <span className="stat-label">Aciertos</span>
                             <span className="stat-valor">
-                                {resultado.nro_respuestas_correctas} / {resultado.total_preguntas}
+                                {correctas} <small>/ {totalPreg}</small>
                             </span>
                         </div>
                         <div className="stat-item">
-                            <span className="stat-label">Nota</span>
-                            <span className="stat-valor">{resultado.nota_unidad_tematica}%</span>
+                            <span className="stat-label">Puntaje</span>
+                            <span className="stat-valor">{nota}%</span>
                         </div>
                     </div>
 
                     <div className="resultado-acciones">
                         <button className="btn-reintentar" onClick={reintentar}>
-                            Reintentar
+                            Intentar de nuevo
                         </button>
                         <button className="btn-volver-clase" onClick={volver}>
                             Volver a la clase

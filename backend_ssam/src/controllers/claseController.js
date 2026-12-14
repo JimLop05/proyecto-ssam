@@ -893,6 +893,226 @@ const quitarEstudianteDeClase = async (req, res) => {
     }
 };
 
+// ============================================================
+// EXPORTAR · Datos completos de la clase para PDF
+// GET /api/clases/:id_clase/exportar-datos
+// Devuelve: datos institucionales + clase + maestro + matriz
+// ============================================================
+const getDatosExportacion = async (req, res) => {
+    try {
+        const id_maestro = req.user.id;
+        const { id_clase } = req.params;
+
+        const verif = await _verificarClaseDelMaestro(id_clase, id_maestro);
+        if (verif.error === 'no-maestro') {
+            return res.status(403).json({ success: false, message: 'El usuario no es un maestro registrado' });
+        }
+        if (verif.error === 'no-clase') {
+            return res.status(404).json({ success: false, message: 'Clase no encontrada o sin permiso' });
+        }
+
+        // 1. Datos del maestro + UE + distrito + departamento
+        const institucionalRes = await pool.query(
+            `SELECT 
+                u.nombre AS maestro_nombre,
+                u.apellido1 AS maestro_apellido1,
+                u.apellido2 AS maestro_apellido2,
+                u.email AS maestro_email,
+                m.especialidad AS maestro_especialidad,
+                m.categoria AS maestro_categoria,
+                ue.nombre AS ue_nombre,
+                ue.codigo_ue AS ue_codigo,
+                ue.direccion AS ue_direccion,
+                ue.telefonoUE AS ue_telefono,
+                ue.zona AS ue_zona,
+                d.nombreD AS distrito_nombre,
+                d.codigo_distrito AS distrito_codigo,
+                dep.nombreD AS departamento_nombre
+             FROM CLASE c
+             JOIN MAESTRO m ON c.id_maestro = m.id_usuarioM
+             JOIN USUARIO u ON m.id_usuarioM = u.id_usuario
+             JOIN UE ue ON c.id_ue = ue.id_ue
+             JOIN DISTRITO d ON ue.id_distrito = d.id_distrito
+             JOIN DEPARTAMENTO dep ON d.id_departamento = dep.id_departamento
+             WHERE c.id_clase = $1`,
+            [id_clase]
+        );
+
+        // 2. Datos de la clase
+        const claseRes = await pool.query(
+            `SELECT 
+                c.nombrec AS nombre_clase,
+                c.periodo,
+                c.numest AS aforo,
+                c.estado_clase,
+                g.titulog AS nombre_grado,
+                a.nombrea AS nombre_asignatura
+             FROM CLASE c
+             JOIN GRADO g ON c.id_grado = g.id_grado
+             JOIN ASIGNATURA a ON c.id_asig = a.id_asig
+             WHERE c.id_clase = $1`,
+            [id_clase]
+        );
+
+        // 3. Gestión activa
+        const gestionRes = await pool.query(
+            `SELECT anio, fecha_inicio, fecha_fin
+             FROM GESTION
+             WHERE estado = 'ACTIVA'
+             ORDER BY anio DESC
+             LIMIT 1`
+        );
+
+        // 4. Resumen (inscritos, promedio, evaluados, total unidades)
+        const inscritosRes = await pool.query(
+            'SELECT COUNT(*)::int AS total FROM PERTENECE WHERE id_clase = $1',
+            [id_clase]
+        );
+        const inscritos = inscritosRes.rows[0].total;
+
+        const promedioRes = await pool.query(
+            `SELECT 
+                AVG(CASE WHEN r.es_correcta THEN 100.0 ELSE 0.0 END) AS promedio,
+                COUNT(DISTINCT ev.id_usuarioE)::int AS estudiantes_con_intentos
+             FROM EVALUACION ev
+             JOIN INTENTO i ON i.id_evaluacion = ev.id_evaluacion
+             JOIN RESPUESTA r ON r.id_intento = i.id_intento
+             WHERE ev.id_clase = $1`,
+            [id_clase]
+        );
+
+        const promedioRaw = promedioRes.rows[0]?.promedio;
+        const promedio_clase = promedioRaw !== null && promedioRaw !== undefined
+            ? Number(Number(promedioRaw).toFixed(1))
+            : null;
+        const estudiantes_con_intentos = promedioRes.rows[0]?.estudiantes_con_intentos || 0;
+
+        const unidadesRes = await pool.query(
+            'SELECT COUNT(*)::int AS total FROM UNIDADTEMATICA WHERE id_grado = $1 AND id_asig = $2',
+            [ID_GRADO_FIJO, ID_ASIGNATURA_FIJA]
+        );
+        const total_unidades = unidadesRes.rows[0].total;
+
+        // 5. Matriz (reutilizamos la lógica de getEstadisticasMatriz)
+        const preguntasRes = await pool.query(
+            `WITH preguntas_ordenadas AS (
+                SELECT 
+                    ut.id_unid_tem,
+                    ut.nombreUT,
+                    p.id_pregunta,
+                    it.id_item,
+                    it.nombreItem,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY ut.id_unid_tem 
+                        ORDER BY it.id_item, p.id_pregunta
+                    )::int AS numero
+                FROM UNIDADTEMATICA ut
+                JOIN ITEM it ON it.id_unid_tem = ut.id_unid_tem
+                JOIN PREGUNTA p ON p.id_item = it.id_item
+                WHERE ut.id_grado = $1 AND ut.id_asig = $2
+            )
+            SELECT * FROM preguntas_ordenadas
+            ORDER BY id_unid_tem, numero`,
+            [ID_GRADO_FIJO, ID_ASIGNATURA_FIJA]
+        );
+
+        const promediosMatrizRes = await pool.query(
+            `SELECT 
+                o.id_pregunta,
+                AVG(CASE WHEN r.es_correcta THEN 100.0 ELSE 0.0 END) AS promedio,
+                COUNT(*)::int AS intentos
+             FROM EVALUACION ev
+             JOIN INTENTO i ON i.id_evaluacion = ev.id_evaluacion
+             JOIN RESPUESTA r ON r.id_intento = i.id_intento
+             JOIN OPCION o ON o.id_opcion = r.id_opcion
+             WHERE ev.id_clase = $1
+             GROUP BY o.id_pregunta`,
+            [id_clase]
+        );
+
+        const mapPromedios = {};
+        promediosMatrizRes.rows.forEach((row) => {
+            mapPromedios[row.id_pregunta] = {
+                promedio: row.promedio !== null
+                    ? Number(Number(row.promedio).toFixed(1))
+                    : null,
+                intentos: row.intentos
+            };
+        });
+
+        const unidadesMap = {};
+        const celdas = [];
+
+        preguntasRes.rows.forEach((row) => {
+            if (!unidadesMap[row.id_unid_tem]) {
+                unidadesMap[row.id_unid_tem] = {
+                    id_unid_tem: row.id_unid_tem,
+                    nombreUT: row.nombreut,
+                    orden: Object.keys(unidadesMap).length + 1
+                };
+            }
+
+            const datos = mapPromedios[row.id_pregunta] || { promedio: null, intentos: 0 };
+
+            celdas.push({
+                id_unid_tem: row.id_unid_tem,
+                id_pregunta: row.id_pregunta,
+                numero: row.numero,
+                promedio: datos.promedio,
+                intentos: datos.intentos,
+                id_item: row.id_item,
+                nombreItem: row.nombreitem
+            });
+        });
+
+        // 6. Configuración institucional (logo, colores, nombre plataforma)
+        let configuracion = {
+            nombre_plataforma: 'SSAM',
+            color_primario: '#2563eb',
+            color_secundario: '#7c3aed'
+        };
+        try {
+            const configRes = await pool.query(
+                `SELECT nombre_plataforma, logo_url, color_primario, color_secundario
+                 FROM CONFIGURACION
+                 ORDER BY fecha_actualizacion DESC
+                 LIMIT 1`
+            );
+            if (configRes.rows.length > 0) configuracion = configRes.rows[0];
+        } catch (e) { /* si falla, usa defaults */ }
+
+        res.status(200).json({
+            success: true,
+            data: {
+                institucional: institucionalRes.rows[0] || {},
+                clase: claseRes.rows[0] || {},
+                gestion: gestionRes.rows[0] || null,
+                configuracion,
+                resumen: {
+                    inscritos,
+                    aforo: claseRes.rows[0]?.aforo || 0,
+                    promedio_clase,
+                    estudiantes_con_intentos,
+                    total_unidades
+                },
+                matriz: {
+                    unidades: Object.values(unidadesMap),
+                    celdas
+                },
+                fecha_generacion: new Date().toISOString()
+            }
+        });
+
+    } catch (error) {
+        console.error('Error en getDatosExportacion:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error al obtener datos para exportar',
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     getDatosFormulario,
     crearClase,
@@ -903,4 +1123,5 @@ module.exports = {
     getEstadisticasEstudiante,
     cambiarEstadoEstudianteEnClase,   // 👈 nuevo
     quitarEstudianteDeClase,           // 👈 nuevo
+    getDatosExportacion,   // 👈 NUEVO — agregá esta línea
 };

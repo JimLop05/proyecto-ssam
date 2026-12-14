@@ -970,6 +970,64 @@
     line-height: 1.55;
 }
 
+/* ============================================================ */
+/* BOTÓN DE EXPORTAR Y ACCIONES DEL HEADER                      */
+/* ============================================================ */
+
+.ire-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.ire-btn-exportar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    background: #7c3aed; /* Color púrpura del IRE */
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.ire-btn-exportar:hover:not(:disabled) {
+    background: #6d28d9;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+}
+
+.ire-btn-exportar:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 720px) {
+    .ire-header__actions {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .ire-btn-exportar {
+        justify-content: center;
+    }
+}
+
+.ire-btn-exportar--csv {
+    background: #10b981; /* Verde para CSV */
+}
+
+.ire-btn-exportar--csv:hover:not(:disabled) {
+    background: #059669;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 720px) {
     .ire-header {

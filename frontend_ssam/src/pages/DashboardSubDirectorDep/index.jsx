@@ -1,8 +1,7 @@
 /* frontend_ssam/src/pages/DashboardSubDirDep/index.jsx */
 // ============================================================
 // DASHBOARD SUBDIRECTOR DEPARTAMENTAL
-// Secciones: Mi Perfil | Distritos | Unidades Educativas |
-//            Índice de Riesgo | Reporte
+// Secciones: Mi Perfil | Distritos | Índice de Riesgo
 // ============================================================
 
 import { useState, useEffect } from 'react';
@@ -10,15 +9,13 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import './DashboardSubDirDep.css';
 import {
-    Menu, X, User, MapPin, School, FileBarChart, Target
+    Menu, X, User, MapPin, Target
 } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useIsMobile';
 
 import MiPerfilSubDir from './MiPerfilSubDir';
 import DistritosSubDir from './DistritosSubDir';
-import UnidadesEducativasSubDir from './UnidadesEducativasSubDir';
 import IndiceRiesgoSubDir from './IndiceRiesgoSubDir';
-import ReporteSubDir from './ReporteSubDir';
 
 function DashboardSubDirDep() {
     const navigate = useNavigate();
@@ -63,9 +60,7 @@ function DashboardSubDirDep() {
         switch (activeSection) {
             case 'perfil':     return <MiPerfilSubDir />;
             case 'distritos':  return <DistritosSubDir />;
-            case 'ue':         return <UnidadesEducativasSubDir />;
             case 'ire':        return <IndiceRiesgoSubDir />;
-            case 'reporte':    return <ReporteSubDir />;
             default:           return <MiPerfilSubDir />;
         }
     };
@@ -100,7 +95,7 @@ function DashboardSubDirDep() {
                     </div>
 
                     <span className="dashboard-header__panel-badge">
-                        Panel Subdirector
+                        Panel Directivo
                     </span>
 
                     <div className="dashboard-header__right">
@@ -157,30 +152,12 @@ function DashboardSubDirDep() {
                         </button>
 
                         <button
-                            className={`sidebar-item ${activeSection === 'ue' ? 'active' : ''}`}
-                            onClick={() => { setActiveSection('ue'); if (isMobile) setSidebarOpenMobile(false); }}
-                            title="Unidades Educativas"
-                        >
-                            <School size={20} />
-                            <span className="sidebar-item__label">Unidades Educativas</span>
-                        </button>
-
-                        <button
                             className={`sidebar-item ${activeSection === 'ire' ? 'active' : ''}`}
                             onClick={() => { setActiveSection('ire'); if (isMobile) setSidebarOpenMobile(false); }}
                             title="Índice de Riesgo Educativo"
                         >
                             <Target size={20} />
                             <span className="sidebar-item__label">Índice de Riesgo</span>
-                        </button>
-
-                        <button
-                            className={`sidebar-item ${activeSection === 'reporte' ? 'active' : ''}`}
-                            onClick={() => { setActiveSection('reporte'); if (isMobile) setSidebarOpenMobile(false); }}
-                            title="Reporte"
-                        >
-                            <FileBarChart size={20} />
-                            <span className="sidebar-item__label">Reporte</span>
                         </button>
                     </nav>
                 </aside>

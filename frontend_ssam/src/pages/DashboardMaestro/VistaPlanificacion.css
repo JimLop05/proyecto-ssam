@@ -24,6 +24,12 @@
   flex-wrap: wrap;
 }
 
+.vp-actions__group {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .vp-btn {
   display: inline-flex;
   align-items: center;
@@ -57,6 +63,18 @@
 .vp-btn--primary:hover {
   background: var(--color-primary-hover);
   box-shadow: var(--shadow-md);
+}
+.vp-btn--primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Spinner del botón exportar */
+.vp-spin {
+  animation: vpSpin 1s linear infinite;
+}
+@keyframes vpSpin {
+  100% { transform: rotate(360deg); }
 }
 
 /* ==================== DOCUMENTO ==================== */
@@ -437,60 +455,6 @@
   background: var(--color-surface);
 }
 
-/* ==================== IMPRESIÓN ==================== */
-@media print {
-  /* Ocultar todo, mostrar solo el documento */
-  body * {
-    visibility: hidden;
-  }
-
-  .vp-container,
-  .vp-container * {
-    visibility: visible;
-  }
-
-  .vp-actions,
-  .no-print {
-    display: none !important;
-  }
-
-  .vp-container {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: 100%;
-    padding: 0;
-    margin: 0;
-    gap: 0;
-  }
-
-  .vp-doc,
-  .vp-doc * {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .vp-doc {
-    border: none;
-    box-shadow: none;
-    border-radius: 0;
-  }
-
-  .vp-trimestre,
-  .vp-tabla tbody tr,
-  .vp-doc__footer,
-  .vp-firma {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  @page {
-    size: A4;
-    margin: 12mm 10mm;
-  }
-}
-
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 900px) {
   .vp-doc__header {
@@ -523,6 +487,11 @@
 @media (max-width: 640px) {
   .vp-actions {
     flex-direction: column-reverse;
+  }
+
+  .vp-actions__group {
+    width: 100%;
+    flex-direction: column;
   }
 
   .vp-actions .vp-btn {
@@ -578,5 +547,59 @@
 
   .vp-tabla tbody td {
     padding: var(--space-2);
+  }
+}
+
+/* ==================== IMPRESIÓN ==================== */
+@media print {
+  /* Ocultar todo, mostrar solo el documento */
+  body * {
+    visibility: hidden;
+  }
+
+  .vp-container,
+  .vp-container * {
+    visibility: visible;
+  }
+
+  .vp-actions,
+  .no-print {
+    display: none !important;
+  }
+
+  .vp-container {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+    gap: 0;
+  }
+
+  .vp-doc,
+  .vp-doc * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .vp-doc {
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .vp-trimestre,
+  .vp-tabla tbody tr,
+  .vp-doc__footer,
+  .vp-firma {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm 10mm;
   }
 }

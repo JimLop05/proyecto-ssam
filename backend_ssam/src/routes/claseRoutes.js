@@ -12,6 +12,7 @@ const {
     getEstadisticasEstudiante,
     cambiarEstadoEstudianteEnClase,
     quitarEstudianteDeClase,
+    getDatosExportacion,   // 👈 NUEVO
 } = require('../controllers/claseController');
 const auth = require('../middlewares/auth');
 
@@ -39,5 +40,6 @@ router.delete('/:id_clase/estudiantes/:id_usuarioE', auth, quitarEstudianteDeCla
 router.get('/:id_clase/estadisticas/resumen', auth, getEstadisticasResumen);
 router.get('/:id_clase/estadisticas/matriz', auth, getEstadisticasMatriz);
 router.get('/:id_clase/estadisticas/estudiante/:id_usuarioE', auth, getEstadisticasEstudiante);
+router.get('/:id_clase/exportar-datos', auth, getDatosExportacion);
 
 module.exports = router;

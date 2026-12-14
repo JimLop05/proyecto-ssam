@@ -3,6 +3,7 @@
 // VISTA PREVIA DE PLANIFICACIÓN — Formato documento oficial
 // ============================================================
 
+import { useState } from 'react';
 import {
     ArrowLeft,
     Printer,
@@ -13,8 +14,11 @@ import {
     User as UserIcon,
     School,
     BookMarked,
+    Download,
+    Loader2,
 } from 'lucide-react';
 import './VistaPlanificacion.css';
+import { exportarPdfPlanificacion } from '../../utils/exportarPdfPlanificacion';
 
 function VistaPlanificacion({
     user,
@@ -25,6 +29,8 @@ function VistaPlanificacion({
     unidadesTematicas,
     onVolver,
 }) {
+    const [exportando, setExportando] = useState(false);
+
     // ============================================================
     // HELPERS
     // ============================================================
@@ -95,6 +101,28 @@ function VistaPlanificacion({
     };
 
     // ============================================================
+    // EXPORTAR PDF
+    // ============================================================
+    const handleExportarPdf = async () => {
+        try {
+            setExportando(true);
+            await exportarPdfPlanificacion({
+                user,
+                claseSeleccionada,
+                trimestres,
+                itemsAsignados,
+                items,
+                unidadesTematicas,
+            });
+        } catch (error) {
+            console.error('Error exportando PDF:', error);
+            alert('Ocurrió un error al generar el PDF.');
+        } finally {
+            setExportando(false);
+        }
+    };
+
+    // ============================================================
     // RENDER
     // ============================================================
 
@@ -107,10 +135,25 @@ function VistaPlanificacion({
                     Volver al editor
                 </button>
 
-                <button className="vp-btn vp-btn--primary" onClick={handleImprimir}>
-                    <Printer size={16} />
-                    Imprimir / Guardar PDF
-                </button>
+                <div className="vp-actions__group">
+                    <button
+                        className="vp-btn vp-btn--primary"
+                        onClick={handleExportarPdf}
+                        disabled={exportando}
+                    >
+                        {exportando ? (
+                            <>
+                                <Loader2 size={16} className="vp-spin" />
+                                Generando...
+                            </>
+                        ) : (
+                            <>
+                                <Download size={16} />
+                                Exportar PDF
+                            </>
+                        )}
+                    </button>                 
+                </div>
             </div>
 
             {/* ==================== DOCUMENTO ==================== */}

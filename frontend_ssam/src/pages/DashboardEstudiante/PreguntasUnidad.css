@@ -567,6 +567,174 @@
 }
 
 /* ============================================================
+   RESULTADO DEL EXAMEN (ESTILO MOTIVACIONAL)
+   ============================================================ */
+
+.resultado-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    padding: 2rem 1rem;
+}
+
+.resultado-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border: 2px solid #e2e8f0;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Colores de fondo según el resultado */
+.resultado--dorado { border-color: #fbbf24; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); }
+.resultado--excelente { border-color: #34d399; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%); }
+.resultado--aprobado { border-color: #60a5fa; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%); }
+.resultado--animo { border-color: #f472b6; background: linear-gradient(180deg, #fdf2f8 0%, #ffffff 100%); }
+
+/* Emoji Animado (Pop & Wiggle) */
+.resultado-emoji-wrapper {
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: center;
+}
+
+.resultado-emoji {
+    font-size: 5rem;
+    line-height: 1;
+    display: inline-block;
+    animation: emojiPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, emojiFloat 3s ease-in-out infinite 0.6s;
+    filter: drop-shadow(0 10px 10px rgba(0,0,0,0.15));
+}
+
+@keyframes emojiPop {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes emojiFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.resultado-card h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+    letter-spacing: -0.5px;
+}
+
+.resultado-mensaje {
+    font-size: 1rem;
+    color: #64748b;
+    margin: 0 0 1.5rem 0;
+    line-height: 1.5;
+    font-weight: 500;
+}
+
+.resultado-unidad {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #475569;
+    background: #f1f5f9;
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
+    margin-bottom: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Stats */
+.resultado-stats {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+    padding: 1rem 1.5rem;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    min-width: 120px;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.25rem;
+}
+
+.stat-valor {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+}
+
+.stat-valor small {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+/* Botones */
+.resultado-acciones {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.btn-reintentar {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    padding: 1rem;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.btn-reintentar:hover {
+    background: #1d4ed8;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+}
+
+.btn-volver-clase {
+    background: #fff;
+    color: #475569;
+    border: 2px solid #e2e8f0;
+    padding: 1rem;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-volver-clase:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+/* ============================================================
    RESPONSIVE
    ============================================================ */
 

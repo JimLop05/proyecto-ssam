@@ -29,8 +29,20 @@ import {
 } from 'lucide-react';
 import './PlanificacionGestion.css';
 import VistaPlanificacion from './VistaPlanificacion';
+import ConfirmarAvance from './ConfirmarAvance'; // 👈 NUEVA IMPORTACIÓN
 import ConfirmModal from '../../components/ui/ConfirmModal';
 import api from '../../api/axios';
+
+// ============================================================
+// HELPER PARA FECHAS (Evita desfase de zona horaria)
+// ============================================================
+const formatDateSafe = (iso) => {
+    if (!iso) return '—';
+    const datePart = iso.split('T')[0];
+    const [year, month, day] = datePart.split('-');
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return `${day} ${meses[parseInt(month, 10) - 1]}`;
+};
 
 // ============================================================
 // TOAST
@@ -135,14 +147,9 @@ const SemanaDropZone = ({
             ? 'drop-invalid'
             : '';
 
-    const fechaInicio = new Date(semana.dia_inicio).toLocaleDateString(
-        'es-ES',
-        { day: '2-digit', month: 'short' }
-    );
-    const fechaFin = new Date(semana.dia_fin).toLocaleDateString('es-ES', {
-        day: '2-digit',
-        month: 'short',
-    });
+    // Usamos nuestro helper para evitar el desfase de días
+    const fechaInicio = formatDateSafe(semana.dia_inicio);
+    const fechaFin = formatDateSafe(semana.dia_fin);
 
     return (
         <div ref={drop} className={`pg-semana ${dropClass}`}>
@@ -220,6 +227,7 @@ function PlanificacionGestion({ user, volver }) {
     const [unidadActiva, setUnidadActiva] = useState(null);
     const [toast, setToast] = useState(null);
     const [mostrarVista, setMostrarVista] = useState(false);
+    const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false); // 👈 NUEVO ESTADO
     const [trimestreParaLimpiar, setTrimestreParaLimpiar] = useState(null);
 
     // ⭐ Filtro de grado activo en la columna de unidades
@@ -450,7 +458,7 @@ function PlanificacionGestion({ user, volver }) {
     };
 
     const guardarPlanificacion = async () => {
-    if (!claseSeleccionada) {
+        if (!claseSeleccionada) {
             mostrarToast('No hay clase seleccionada', 'error');
             return;
         }
@@ -493,6 +501,20 @@ function PlanificacionGestion({ user, volver }) {
                 : 0;
         setProgreso(porcentaje);
     }, [itemsAsignados, totalSemanas]);
+
+    // 👈 RENDERIZADO DE LA NUEVA VISTA
+    if (mostrarConfirmacion) {
+        return (
+            <ConfirmarAvance
+                claseSeleccionada={claseSeleccionada}
+                trimestres={trimestres}
+                itemsAsignados={itemsAsignados}
+                items={items}
+                unidadesTematicas={unidadesTematicas}
+                onVolver={() => setMostrarConfirmacion(false)}
+            />
+        );
+    }
 
     if (mostrarVista) {
         return (
@@ -923,19 +945,28 @@ function PlanificacionGestion({ user, volver }) {
 
                 {/* ==================== FOOTER ==================== */}
                 <footer className="pg-footer">
-                    <button
-                        className="pg-btn pg-btn--ghost"
-                        onClick={() => setMostrarVista(true)}
-                        disabled={!planificacionId}
-                        title={
-                            !planificacionId
-                                ? 'Guarda la planificación primero'
-                                : 'Ver planificación'
-                        }
-                    >
-                        <Eye size={16} />
-                        Ver Planificación
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button
+                            className="pg-btn pg-btn--ghost"
+                            onClick={() => setMostrarVista(true)}
+                            disabled={!planificacionId}
+                            title={!planificacionId ? 'Guarda la planificación primero' : 'Ver planificación'}
+                        >
+                            <Eye size={16} />
+                            Ver Planificación
+                        </button>
+
+                        <button
+                            className="pg-btn pg-btn--ghost"
+                            style={{ borderColor: '#10b981', color: '#10b981' }}
+                            onClick={() => setMostrarConfirmacion(true)}
+                            disabled={!planificacionId}
+                            title={!planificacionId ? 'Guarda la planificación primero' : 'Confirmar Avance'}
+                        >
+                            <CheckCircle2 size={16} />
+                            Confirmar Avance
+                        </button>
+                    </div>
 
                     <button
                         className="pg-btn pg-btn--primary"

@@ -14,12 +14,14 @@ import {
     Loader2,
     AlertCircle,
     TrendingUp,
+    Download,       // 👈 NUEVO
 } from 'lucide-react';
 import api from '../../api/axios';
 import { getRubrica, fmt } from '../../utils/rubrica';
 import ReporteClaseTab from './ReporteClaseTab';
 import ReporteEstudianteTab from './ReporteEstudianteTab';
 import './EstadisticasClase.css';
+import { exportarPdfClase } from '../../utils/exportarPdfClase';   // 👈 NUEVO
 
 function EstadisticasClase({ clase, volver, estudianteInicialId = null }) {
     const [loading, setLoading] = useState(true);
@@ -28,6 +30,7 @@ function EstadisticasClase({ clase, volver, estudianteInicialId = null }) {
     const [tabActiva, setTabActiva] = useState(
         estudianteInicialId ? 'estudiante' : 'clase'
     );
+    const [exportando, setExportando] = useState(false);   // 👈 NUEVO
 
     useEffect(() => {
         if (!clase?.id_clase) return;
@@ -54,6 +57,17 @@ function EstadisticasClase({ clase, volver, estudianteInicialId = null }) {
             );
         } finally {
             setLoading(false);
+        }
+    };
+    const handleExportar = async () => {
+        try {
+            setExportando(true);
+            await exportarPdfClase(clase.id_clase, api);
+        } catch (err) {
+            console.error('Error al exportar PDF:', err);
+            alert('No se pudo generar el PDF. Intentá de nuevo.');
+        } finally {
+            setExportando(false);
         }
     };
 
@@ -95,10 +109,30 @@ function EstadisticasClase({ clase, volver, estudianteInicialId = null }) {
         <div className="ec-section">
             {/* ============ HEADER ============ */}
             <div className="ec-header">
-                <button className="dm-btn dm-btn--ghost" onClick={volver}>
-                    <ArrowLeft size={16} />
-                    Volver a la clase
-                </button>
+                <div className="ec-header__top">
+                    <button className="dm-btn dm-btn--ghost" onClick={volver}>
+                        <ArrowLeft size={16} />
+                        Volver a la clase
+                    </button>
+
+                    <button
+                        className="dm-btn dm-btn--primary ec-btn-exportar"
+                        onClick={handleExportar}
+                        disabled={exportando}
+                    >
+                        {exportando ? (
+                            <>
+                                <Loader2 className="dm-spin" size={16} />
+                                Generando PDF...
+                            </>
+                        ) : (
+                            <>
+                                <Download size={16} />
+                                Exportar PDF
+                            </>
+                        )}
+                    </button>
+                </div>
 
                 <div className="ec-header__title">
                     <div className="ec-header__icon">

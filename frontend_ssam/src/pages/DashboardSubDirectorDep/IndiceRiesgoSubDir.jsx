@@ -1,27 +1,25 @@
 /* frontend_ssam/src/pages/DashboardSubDirDep/IndiceRiesgoSubDir.jsx */
 // ============================================================
-// ÍNDICE DE RIESGO EDUCATIVO (IRE) — Subdirector · v2
-// Incluye: KPIs, bar chart comparativo, filtros, tabla,
-//          modal con radar chart + desglose + recomendación
+// ÍNDICE DE RIESGO EDUCATIVO (IRE) — Subdirector · v5
 // ============================================================
 
 import { useState, useEffect, useMemo } from 'react';
 import {
     Target, AlertTriangle, CheckCircle2, Info, Loader2, AlertCircle,
     TrendingUp, Users, BookOpen, BarChart3, MapPin, School, ArrowLeft,
-    Search, X, ArrowUp, ArrowDown, Minus
+    Search, X, ArrowUp, ArrowDown, Minus, Download, FileDown
 } from 'lucide-react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, Cell, ReferenceLine,
     RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
-    Legend
 } from 'recharts';
 import api from '../../api/axios';
 import './IndiceRiesgoSubDir.css';
+import { exportarPdfIRE, exportarCsvIRE } from '../../utils/exportarPdfIRE';
 
 // ============================================================
-// Utilidades
+// Utilidades y Helpers
 // ============================================================
 const fmt = (v, sufijo = '') => (v === null || v === undefined) ? '—' : `${v}${sufijo}`;
 
@@ -43,9 +41,6 @@ function getNivelMeta(ire) {
     };
 }
 
-// ============================================================
-// Interpretación de cada componente del IRE
-// ============================================================
 function interpretarRendimiento(valor, promedio) {
     if (valor === null) return {
         nivel: 'Sin datos', color: '#94a3b8', icon: '⚪',
@@ -167,9 +162,6 @@ function interpretarBrecha(valor, promedioDistrito, promedioDepto) {
     };
 }
 
-// ============================================================
-// Nueva función de recomendación con explicaciones
-// ============================================================
 function generarRecomendacion(item, promedioDepto) {
     if (item.ire === null) {
         return {
@@ -182,7 +174,6 @@ function generarRecomendacion(item, promedioDepto) {
     const { rendimiento, participacion, cobertura, brecha } = item.desglose;
     const metricas = item.metricas;
 
-    // Interpretar cada componente
     const interp = {
         rendimiento: interpretarRendimiento(rendimiento.valor, metricas.promedio),
         participacion: interpretarParticipacion(
@@ -194,7 +185,6 @@ function generarRecomendacion(item, promedioDepto) {
         brecha: interpretarBrecha(brecha.valor, metricas.promedio, promedioDepto),
     };
 
-    // Diagnóstico general
     const meta = getNivelMeta(item.ire);
     const factores = [];
     if (rendimiento.valor !== null && rendimiento.valor > 40) factores.push('rendimiento');
@@ -209,7 +199,6 @@ function generarRecomendacion(item, promedioDepto) {
         diagnostico += `Los principales factores de riesgo son: ${factores.join(', ')}.`;
     }
 
-    // Prioridades (componentes ordenados por riesgo desc)
     const componentesConValor = [
         { key: 'rendimiento', label: 'Rendimiento académico', valor: rendimiento.valor, ...interp.rendimiento },
         { key: 'participacion', label: 'Participación estudiantil', valor: participacion.valor, ...interp.participacion },
@@ -241,12 +230,13 @@ function generarRecomendacion(item, promedioDepto) {
 function IndiceRiesgoSubDir() {
     const [nivel, setNivel] = useState('distrito');
     const [idDistritoSeleccionado, setIdDistritoSeleccionado] = useState(null);
+    const [nombreDistritoSeleccionado, setNombreDistritoSeleccionado] = useState(''); // 👈 NUEVO: para mostrar en el header
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [itemSeleccionado, setItemSeleccionado] = useState(null);
+    const [exportando, setExportando] = useState(false);
 
-    // Filtros
     const [busqueda, setBusqueda] = useState('');
     const [filtroNivel, setFiltroNivel] = useState('todos');
 
@@ -255,7 +245,6 @@ function IndiceRiesgoSubDir() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [nivel, idDistritoSeleccionado]);
 
-    // Resetear filtros al cambiar nivel
     useEffect(() => {
         setBusqueda('');
         setFiltroNivel('todos');
@@ -271,6 +260,7 @@ function IndiceRiesgoSubDir() {
                 params.append('id_distrito', idDistritoSeleccionado);
             }
             const res = await api.get(`/subdirector/ire?${params.toString()}`);
+            
             if (res.data.success) {
                 setData(res.data.data);
             } else {
@@ -284,12 +274,6 @@ function IndiceRiesgoSubDir() {
         }
     };
 
-    const distritosConDatos = useMemo(() => {
-        if (nivel !== 'distrito' || !data?.items) return [];
-        return data.items.filter(i => i.ire !== null);
-    }, [data, nivel]);
-
-    // Items filtrados
     const itemsFiltrados = useMemo(() => {
         if (!data?.items) return [];
         let filtered = data.items;
@@ -297,8 +281,7 @@ function IndiceRiesgoSubDir() {
         if (busqueda.trim()) {
             const q = busqueda.toLowerCase();
             filtered = filtered.filter(i =>
-                (i.nombre || '').toLowerCase().includes(q) ||
-                (i.codigo || '').toLowerCase().includes(q)
+                (i.nombre || '').toLowerCase().includes(q)
             );
         }
 
@@ -316,7 +299,6 @@ function IndiceRiesgoSubDir() {
         return filtered;
     }, [data, busqueda, filtroNivel]);
 
-    // Data para el bar chart comparativo (solo con datos)
     const chartData = useMemo(() => {
         if (!data?.items) return [];
         return data.items
@@ -332,16 +314,49 @@ function IndiceRiesgoSubDir() {
             .sort((a, b) => b.ire - a.ire);
     }, [data]);
 
-    const handleCambiarAUe = (idDistrito) => {
+    // 👈 Modificado: ahora también guarda el nombre del distrito
+    const handleCambiarAUe = (idDistrito, nombreDistrito) => {
         setIdDistritoSeleccionado(idDistrito);
+        setNombreDistritoSeleccionado(nombreDistrito);
         setNivel('ue');
         setItemSeleccionado(null);
     };
 
     const handleVolverADistritos = () => {
         setIdDistritoSeleccionado(null);
+        setNombreDistritoSeleccionado('');
         setNivel('distrito');
         setItemSeleccionado(null);
+    };
+
+    const handleExportar = async () => {
+        if (!data) return;
+        try {
+            setExportando(true);
+            const userData = JSON.parse(localStorage.getItem('user'));
+            const nombreUser = userData ? `${userData.nombre} ${userData.apellido1}` : 'Subdirector(a)';
+            
+            await exportarPdfIRE({
+                data,
+                nivel,
+                nombreUsuario: nombreUser,
+            });
+        } catch (err) {
+            console.error('Error al exportar PDF:', err);
+            alert('No se pudo generar el PDF. Intenta de nuevo.');
+        } finally {
+            setExportando(false);
+        }
+    };
+
+    const handleExportarCsv = () => {
+        if (!data) return;
+        try {
+            exportarCsvIRE({ data, nivel });
+        } catch (err) {
+            console.error('Error al exportar CSV:', err);
+            alert('No se pudo generar el CSV. Intenta de nuevo.');
+        }
     };
 
     if (loading) {
@@ -370,7 +385,6 @@ function IndiceRiesgoSubDir() {
 
     const { resumen, items, departamento } = data;
 
-    // Contadores por filtro
     const contadores = {
         todos: items.length,
         estable: items.filter(i => i.ire !== null && i.ire <= 20).length,
@@ -391,17 +405,50 @@ function IndiceRiesgoSubDir() {
                     <div>
                         <h2 className="ire-header__title">Índice de Riesgo Educativo</h2>
                         <p className="ire-header__subtitle">
-                            {departamento} · Gestión {data.gestion} · Análisis compuesto de 4 dimensiones
+                            {departamento} · Gestión {data.gestion}
+                            {nivel === 'ue' && nombreDistritoSeleccionado && (
+                                <> · <strong>Distrito: {nombreDistritoSeleccionado}</strong></>
+                            )}
                         </p>
                     </div>
                 </div>
 
-                {nivel === 'ue' && (
-                    <button className="btn-volver-ire" onClick={handleVolverADistritos}>
-                        <ArrowLeft size={16} />
-                        Volver a Distritos
+                <div className="ire-header__actions">
+                    {nivel === 'ue' && (
+                        <button className="btn-volver-ire" onClick={handleVolverADistritos}>
+                            <ArrowLeft size={16} />
+                            Volver a Distritos
+                        </button>
+                    )}
+
+                    <button
+                        className="ire-btn-exportar ire-btn-exportar--csv"
+                        onClick={handleExportarCsv}
+                        disabled={exportando || !data.items || data.items.length === 0}
+                        title="Exportar a CSV para Excel"
+                    >
+                        <FileDown size={16} />
+                        Exportar CSV
                     </button>
-                )}
+
+                    <button
+                        className="ire-btn-exportar"
+                        onClick={handleExportar}
+                        disabled={exportando || !data.items || data.items.length === 0}
+                    >
+                        {exportando ? (
+                            <>
+                                <Loader2 className="dm-spin" size={16} />
+                                Generando...
+                            </>
+                        ) : (
+                            <>
+                                <Download size={16} />
+                                Exportar PDF
+                            </>
+                        )}
+                    </button>
+                </div>
             </div>
 
             {/* ===== KPIs ===== */}
@@ -556,6 +603,7 @@ function IndiceRiesgoSubDir() {
                     onClick={() => {
                         setNivel('distrito');
                         setIdDistritoSeleccionado(null);
+                        setNombreDistritoSeleccionado('');
                         setItemSeleccionado(null);
                     }}
                 >
@@ -565,39 +613,13 @@ function IndiceRiesgoSubDir() {
                 <button
                     className={`ire-tab ${nivel === 'ue' ? 'active' : ''}`}
                     onClick={() => {
-                        if (distritosConDatos.length === 0) return;
-                        if (!idDistritoSeleccionado) {
-                            setIdDistritoSeleccionado(distritosConDatos[0].id);
-                        }
                         setNivel('ue');
                     }}
-                    disabled={distritosConDatos.length === 0}
-                    title={distritosConDatos.length === 0 ? 'No hay distritos con datos' : ''}
                 >
                     <School size={16} />
                     Unidades Educativas
                 </button>
             </div>
-
-            {/* ===== SELECTOR DE DISTRITO (solo en nivel UE) ===== */}
-            {nivel === 'ue' && (
-                <div className="ire-selector-distrito">
-                    <label>Distrito:</label>
-                    <select
-                        value={idDistritoSeleccionado || ''}
-                        onChange={(e) => {
-                            setIdDistritoSeleccionado(Number(e.target.value));
-                            setItemSeleccionado(null);
-                        }}
-                    >
-                        {distritosConDatos.map(d => (
-                            <option key={d.id} value={d.id}>
-                                {d.nombre} (IRE: {fmt(d.ire)})
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            )}
 
             {/* ===== FILTROS ===== */}
             <div className="ire-filtros">
@@ -689,7 +711,6 @@ function IndiceRiesgoSubDir() {
                             const Icon = meta.icon;
                             const tieneDatos = item.ire !== null;
 
-                            // Delta vs depto
                             let delta = null;
                             if (tieneDatos && resumen.ire_promedio !== null) {
                                 delta = Math.round((item.ire - resumen.ire_promedio) * 10) / 10;
@@ -706,9 +727,6 @@ function IndiceRiesgoSubDir() {
                                 >
                                     <td className="ire-td-nombre">
                                         <span className="ire-nombre">{item.nombre}</span>
-                                        {item.codigo && (
-                                            <span className="ire-codigo">{item.codigo}</span>
-                                        )}
                                     </td>
                                     <td className="num">
                                         <span
@@ -764,7 +782,7 @@ function IndiceRiesgoSubDir() {
                                                 {nivel === 'distrito' && (
                                                     <button
                                                         className="ire-btn-ue"
-                                                        onClick={() => handleCambiarAUe(item.id)}
+                                                        onClick={() => handleCambiarAUe(item.id, item.nombre)}
                                                         title="Ver UE de este distrito"
                                                     >
                                                         <School size={14} />
@@ -799,7 +817,6 @@ function IndiceRiesgoSubDir() {
 function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
     const meta = getNivelMeta(item.ire);
 
-    // Data del radar: estado invertido (100 - riesgo) → área grande = bueno
     const radarData = [
         {
             componente: 'Rendimiento',
@@ -838,7 +855,6 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
     return (
         <div className="ire-modal-overlay" onClick={onClose}>
             <div className="ire-modal" onClick={(e) => e.stopPropagation()}>
-                {/* Header */}
                 <div className="ire-modal__header">
                     <div>
                         <h3 className="ire-modal__title">{item.nombre}</h3>
@@ -849,7 +865,6 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                     <button className="ire-modal__close" onClick={onClose}>×</button>
                 </div>
 
-                {/* Nivel badge */}
                 <div
                     className="ire-modal__nivel-big"
                     style={{ background: meta.bg, color: meta.color }}
@@ -857,9 +872,7 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                     {item.nivel}
                 </div>
 
-                {/* Radar + Desglose (2 columnas) */}
                 <div className="ire-modal__radar-grid">
-                    {/* Radar */}
                     <div className="ire-modal__radar">
                         <h4 className="ire-modal__section-title">
                             <BarChart3 size={16} />
@@ -910,45 +923,18 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                         </p>
                     </div>
 
-                    {/* Desglose */}
                     <div className="ire-modal__desglose">
                         <h4 className="ire-modal__section-title">
                             <TrendingUp size={16} />
                             Desglose de componentes
                         </h4>
-                        <ComponenteBarra
-                            label="Rendimiento"
-                            peso="40%"
-                            valor={item.desglose.rendimiento.valor}
-                            icon={TrendingUp}
-                            color="#3b82f6"
-                        />
-                        <ComponenteBarra
-                            label="Participación"
-                            peso="20%"
-                            valor={item.desglose.participacion.valor}
-                            icon={Users}
-                            color="#8b5cf6"
-                        />
-                        <ComponenteBarra
-                            label="Cobertura"
-                            peso="25%"
-                            valor={item.desglose.cobertura.valor}
-                            icon={BookOpen}
-                            color="#f59e0b"
-                            detalle={item.desglose.cobertura.detalle}
-                        />
-                        <ComponenteBarra
-                            label="Brecha"
-                            peso="15%"
-                            valor={item.desglose.brecha.valor}
-                            icon={AlertTriangle}
-                            color="#ef4444"
-                        />
+                        <ComponenteBarra label="Rendimiento" peso="40%" valor={item.desglose.rendimiento.valor} icon={TrendingUp} color="#3b82f6" />
+                        <ComponenteBarra label="Participación" peso="20%" valor={item.desglose.participacion.valor} icon={Users} color="#8b5cf6" />
+                        <ComponenteBarra label="Cobertura" peso="25%" valor={item.desglose.cobertura.valor} icon={BookOpen} color="#f59e0b" detalle={item.desglose.cobertura.detalle} />
+                        <ComponenteBarra label="Brecha" peso="15%" valor={item.desglose.brecha.valor} icon={AlertTriangle} color="#ef4444" />
                     </div>
                 </div>
 
-                {/* Métricas crudas */}
                 <div className="ire-modal__section">
                     <h4 className="ire-modal__section-title">
                         <Info size={16} />
@@ -956,32 +942,16 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                     </h4>
                     <div className="ire-modal__metricas-grid">
                         <MetricaItem label="Promedio" valor={fmt(item.metricas.promedio, '%')} />
-                        <MetricaItem
-                            label="Participación"
-                            valor={`${item.metricas.estudiantes_con_intentos}/${item.metricas.total_inscritos}`}
-                        />
-                        <MetricaItem
-                            label="Unidades planificadas"
-                            valor={`${item.metricas.unidades_planificadas}/8`}
-                        />
-                        <MetricaItem
-                            label="Items planificados"
-                            valor={item.metricas.total_items_planificados}
-                        />
-                        <MetricaItem
-                            label="Items de grados inferiores"
-                            valor={item.metricas.items_grado_inferior}
-                        />
+                        <MetricaItem label="Participación" valor={`${item.metricas.estudiantes_con_intentos}/${item.metricas.total_inscritos}`} />
+                        <MetricaItem label="Unidades planificadas" valor={`${item.metricas.unidades_planificadas}/8`} />
+                        <MetricaItem label="Items planificados" valor={item.metricas.total_items_planificados} />
+                        <MetricaItem label="Items de grados inferiores" valor={item.metricas.items_grado_inferior} />
                         {item.desglose.cobertura.detalle?.pct_desfase !== undefined && (
-                            <MetricaItem
-                                label="% Desfase curricular"
-                                valor={fmt(item.desglose.cobertura.detalle.pct_desfase, '%')}
-                            />
+                            <MetricaItem label="% Desfase curricular" valor={fmt(item.desglose.cobertura.detalle.pct_desfase, '%')} />
                         )}
                     </div>
                 </div>
 
-                {/* Recomendación detallada */}
                 <div className="ire-modal__section ire-modal__recomendacion">
                     <h4 className="ire-modal__section-title">
                         <AlertCircle size={16} />
@@ -992,12 +962,10 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                         const rec = generarRecomendacion(item, promedioDepto);
                         return (
                             <>
-                                {/* Diagnóstico general */}
                                 <div className="ire-rec-diagnostico">
                                     <p>{rec.diagnostico}</p>
                                 </div>
 
-                                {/* Análisis por componente */}
                                 {rec.componentes.length > 0 && (
                                     <div className="ire-rec-componentes">
                                         <h5 className="ire-rec-subtitle">Análisis por componente</h5>
@@ -1010,10 +978,7 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                                                         <span className="ire-rec-comp__valor" style={{ color: comp.color }}>
                                                             {comp.valor} / 100
                                                         </span>
-                                                        <span
-                                                            className="ire-rec-comp__nivel"
-                                                            style={{ background: `${comp.color}20`, color: comp.color }}
-                                                        >
+                                                        <span className="ire-rec-comp__nivel" style={{ background: `${comp.color}20`, color: comp.color }}>
                                                             {comp.nivel}
                                                         </span>
                                                     </div>
@@ -1027,17 +992,13 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                                     </div>
                                 )}
 
-                                {/* Prioridades */}
                                 {rec.prioridades.length > 0 && (
                                     <div className="ire-rec-prioridades">
                                         <h5 className="ire-rec-subtitle">Prioridades de intervención</h5>
                                         <ol className="ire-rec-prioridades-list">
                                             {rec.prioridades.map((p) => (
                                                 <li key={p.orden}>
-                                                    <span
-                                                        className="ire-rec-prioridad-dot"
-                                                        style={{ background: p.color }}
-                                                    />
+                                                    <span className="ire-rec-prioridad-dot" style={{ background: p.color }} />
                                                     <strong>{p.label}</strong>
                                                     <span className="ire-rec-prioridad-valor" style={{ color: p.color }}>
                                                         ({p.valor})
@@ -1051,10 +1012,10 @@ function DetalleIREModal({ item, nivel, promedioDepto, onClose }) {
                         );
                     })()}
                 </div>
-                            </div>
-                        </div>
-                    );
-                }
+            </div>
+        </div>
+    );
+}
 
 function ComponenteBarra({ label, peso, valor, icon: Icon, color, detalle }) {
     const pct = valor !== null ? Math.min(100, valor) : 0;
@@ -1071,10 +1032,7 @@ function ComponenteBarra({ label, peso, valor, icon: Icon, color, detalle }) {
                 </span>
             </div>
             <div className="ire-comp__track">
-                <div
-                    className="ire-comp__fill"
-                    style={{ width: `${pct}%`, background: color }}
-                />
+                <div className="ire-comp__fill" style={{ width: `${pct}%`, background: color }} />
             </div>
             {detalle && (
                 <div className="ire-comp__detalle">
